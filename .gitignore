@@ -1,0 +1,53 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+dist/
+build/
+
+# Angular / Node
+node_modules/
+.angular/
+dist/
+coverage/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Local data and models
+data/raw/
+data/processed/
+data/models/
+*.pgn
+*.parquet
+*.sqlite3
+
+# Secrets and certificates
+*.pem
+*.key
+*.crt
+
+# Temporary files
+.tmp/
+.cache/
