@@ -1,8 +1,16 @@
+
+# Version de uv figée
 FROM ghcr.io/astral-sh/uv:0.10.12 AS uv
 
-FROM python:3.12-slim
+# Version Python figée
+FROM python:3.12.13-slim
 
 WORKDIR /app
+
+# Configuration uv
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    PYTHONUNBUFFERED=1
 
 # Installer uv
 COPY --from=uv /uv /uvx /bin/
@@ -10,13 +18,13 @@ COPY --from=uv /uv /uvx /bin/
 # Copier les fichiers de dépendances
 COPY pyproject.toml uv.lock ./
 
-# Installer les dépendances sans les outils de développement
-RUN uv sync --frozen --no-dev
+# Installer les dépendances sans installer le package applicatif
+RUN uv sync --frozen --no-dev --no-install-project
 
 # Copier le code source
 COPY src/ ./src/
 
-# Exposer le port de l'API
+# Port de l'API
 EXPOSE 8000
 
 # Démarrer FastAPI

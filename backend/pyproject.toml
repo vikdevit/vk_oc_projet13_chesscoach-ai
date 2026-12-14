@@ -6,7 +6,7 @@ readme = "README.md"
 authors = [
     { name = "vikdevit", email = "v.khatcherian@outlook.fr" }
 ]
-requires-python = ">=3.11"
+requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi>=0.168.1",
     "uvicorn[standard]>=0.57.0",

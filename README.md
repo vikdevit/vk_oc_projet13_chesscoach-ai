@@ -117,7 +117,7 @@ Adjust the configuration variables according to your local environment.
 - [x] FastAPI application initialized
 - [x] Basic API endpoints implemented
 - [x] Local API startup verified
-- [ ] Docker deployment
+- [x] Docker deployment (FastAPI container successfully built and tested)
 - [ ] Chess analysis integration
 - [ ] LangGraph agent
 - [ ] RAG pipeline with Milvus
