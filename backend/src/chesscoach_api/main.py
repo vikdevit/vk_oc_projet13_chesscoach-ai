@@ -1,23 +1,18 @@
 from fastapi import FastAPI
 
+from chesscoach_api.api.routes import health
+from chesscoach_api.core.config import settings
+from chesscoach_api.core.exceptions import register_exception_handlers
+
 app = FastAPI(
-    title="ChessCoach AI API",
+    title=settings.app_name,
+    version=settings.app_version,
     description="AI-powered chess opening assistant",
-    version="0.1.0",
 )
 
+register_exception_handlers(app)
 
-@app.get("/", tags=["General"])
-async def root() -> dict[str, str]:
-    return {
-        "application": "ChessCoach AI",
-        "status": "running",
-    }
-
-
-@app.get("/api/v1/healthcheck", tags=["Health"])
-async def healthcheck() -> dict[str, str]:
-    return {
-        "status": "healthy",
-        "service": "chesscoach-api",
-    }
+app.include_router(
+    health.router,
+    prefix="/api/v1",
+)
