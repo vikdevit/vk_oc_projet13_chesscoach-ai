@@ -15,6 +15,11 @@ ENV UV_COMPILE_BYTECODE=1 \
 # Installer uv
 COPY --from=uv /uv /uvx /bin/
 
+# Installer Stockfish dans le conteneur
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends stockfish \
+    && rm -rf /var/lib/apt/lists/*
+
 # Copier les fichiers de dépendances
 COPY pyproject.toml uv.lock ./
 
