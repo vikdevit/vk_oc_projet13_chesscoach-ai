@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from chesscoach_api.api.routes import evaluate, health, moves
+from chesscoach_api.api.routes import analyze, evaluate, health, moves
 from chesscoach_api.core.config import settings
 from chesscoach_api.core.exceptions import register_exception_handlers
 from chesscoach_api.core.rate_limit import RateLimiter
@@ -46,5 +46,10 @@ app.include_router(
 
 app.include_router(
     evaluate.router,
+    prefix="/api/v1",
+)
+
+app.include_router(
+    analyze.router,
     prefix="/api/v1",
 )

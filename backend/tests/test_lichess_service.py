@@ -88,3 +88,29 @@ async def test_get_moves_handles_unexpected_response() -> None:
         match="unexpected response",
     ):
         await service.get_moves("initial-fen")
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "payload",
+    [
+        [],
+        {
+            "white": 0,
+            "draws": 0,
+            "black": 0,
+            "moves": "not-a-list",
+        },
+    ],
+)
+async def test_get_moves_handles_malformed_response_structure(payload) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=payload)
+
+    service = LichessService(transport=httpx.MockTransport(handler))
+
+    with pytest.raises(
+        RuntimeError,
+        match="unexpected response",
+    ):
+        await service.get_moves("initial-fen")

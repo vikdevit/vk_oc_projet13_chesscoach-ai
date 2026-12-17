@@ -43,13 +43,17 @@ class LichessService:
         except ValueError as exc:
             raise RuntimeError("Lichess API returned invalid JSON") from exc
 
-        if not isinstance(data, dict):
-            raise TypeError("Lichess API returned an unexpected response")
+        try:
+            if not isinstance(data, dict):
+                raise TypeError("Lichess response must be a JSON object")
 
-        moves = data.get("moves", [])
+            moves = data.get("moves", [])
 
-        if not isinstance(moves, list):
-            raise TypeError("Lichess API returned an unexpected response")
+            if not isinstance(moves, list):
+                raise TypeError("Lichess moves field must be a list")
+
+        except TypeError as exc:
+            raise RuntimeError("Lichess API returned an unexpected response") from exc
 
         for move in moves:
             if isinstance(move, dict) and "averageRating" in move:
