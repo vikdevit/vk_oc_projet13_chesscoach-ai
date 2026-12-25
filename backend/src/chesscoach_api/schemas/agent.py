@@ -1,7 +1,10 @@
+"""Agent API request and response schemas."""
+
 from pydantic import BaseModel, Field
 
 from chesscoach_api.schemas.analysis import AnalysisResponse
 from chesscoach_api.schemas.position import PositionContextResponse
+from chesscoach_api.schemas.videos import VideoResponse
 
 
 class AgentRequest(BaseModel):
@@ -13,6 +16,16 @@ class AgentRequest(BaseModel):
         max_length=1000,
         description="User's question about the chess position",
     )
+    move_history: list[str] = Field(
+        default_factory=list,
+        max_length=200,
+        description="SAN move history from the standard starting position",
+    )
+
+
+class KnowledgeSourceResponse(BaseModel):
+    title: str = Field(description="Title of the retrieved educational document")
+    source: str = Field(description="Origin of the educational document")
 
 
 class AgentResponse(BaseModel):
@@ -33,4 +46,12 @@ class AgentResponse(BaseModel):
     )
     recommendations: list[str] = Field(
         description="Practical learning recommendations",
+    )
+    videos: list[VideoResponse] = Field(
+        default_factory=list,
+        description="Relevant YouTube videos for the analyzed opening",
+    )
+    knowledge_sources: list[KnowledgeSourceResponse] = Field(
+        default_factory=list,
+        description="Educational documents retrieved from Milvus for this answer",
     )

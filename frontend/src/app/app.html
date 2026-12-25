@@ -1,0 +1,449 @@
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">♞</div>
+      <div>
+        <h1>ChessCoach <span>AI</span></h1>
+        <p>Votre entraîneur d'échecs intelligent</p>
+      </div>
+    </div>
+    <div class="connection-status">
+      <span class="status-dot"></span>
+      Agent IA connecté via API
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="board-section">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">ESPACE D'ENTRAÎNEMENT</p>
+          <h2>Votre échiquier</h2>
+        </div>
+        <span class="turn-badge">{{ turn() }}</span>
+      </div>
+
+      <div class="game-status">
+        <span class="status-dot"></span>
+        {{ status() }}
+      </div>
+
+      <div class="board-layout">
+        <div class="rank-labels">
+          @for (rank of ranks; track rank) {
+            <span>{{ rank }}</span>
+          }
+        </div>
+
+        <div class="board-area">
+          <div class="chessboard">
+            @for (row of board(); track $index; let r = $index) {
+              @for (square of row; track $index; let c = $index) {
+                <button
+                  type="button"
+                  class="square"
+                  [class.light]="isLightSquare(r, c)"
+                  [class.dark]="!isLightSquare(r, c)"
+                  [class.selected]="isSelected(r, c)"
+                  [class.last-move]="isLastMoveSquare(r, c)"
+                  [class.legal-target]="isLegalTarget(r, c)"
+                  [attr.aria-label]="'Case ' + squareAt(r, c)"
+                  (click)="onSquareClick(squareAt(r, c))"
+                >
+                  @if (pieceAt(r, c)) {
+                    <span
+                      class="piece"
+                      [class.white-piece]="pieceAt(r, c).charCodeAt(0) < 9818"
+                    >
+                      {{ pieceAt(r, c) }}
+                    </span>
+                  }
+
+                  @if (isLegalTarget(r, c) && !pieceAt(r, c)) {
+                    <span class="move-indicator"></span>
+                  }
+
+                  @if (isLegalTarget(r, c) && pieceAt(r, c)) {
+                    <span class="capture-indicator"></span>
+                  }
+
+                  @if (c === 0) {
+                    <span class="coordinate rank-coordinate">
+                      {{ squareAt(r, c)[1] }}
+                    </span>
+                  }
+
+                  @if (r === 7) {
+                    <span class="coordinate file-coordinate">
+                      {{ squareAt(r, c)[0] }}
+                    </span>
+                  }
+                </button>
+              }
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="board-controls">
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="undo()"
+          [disabled]="history().length === 0"
+        >
+          <span>↶</span> Annuler
+        </button>
+
+        <button type="button" class="secondary-button" (click)="flipBoard()">
+          <span>⇅</span> Retourner
+        </button>
+
+        <button type="button" class="primary-button" (click)="restart()">
+          <span>↻</span> Nouvelle partie
+        </button>
+      </div>
+
+      <div class="fen-panel">
+        <span>POSITION FEN</span>
+        <code>{{ fen() }}</code>
+      </div>
+    </section>
+
+    <aside class="coach-panel">
+      <div class="panel-heading">
+        <div class="coach-avatar">♟</div>
+        <div>
+          <p class="eyebrow">VOTRE ASSISTANT</p>
+          <h2>Coach IA</h2>
+        </div>
+        @if (agentResult()) {
+          <span class="connected-badge">ANALYSÉ</span>
+        }
+      </div>
+
+      <div class="coach-intro">
+        <div class="sparkle">✦</div>
+        <h3>Analysons votre partie</h3>
+        <p>
+          Posez une question au coach pour comprendre votre position,
+          découvrir les idées stratégiques et progresser.
+        </p>
+      </div>
+
+      <div class="analysis-card question-card">
+        <div class="card-title">
+          <span class="card-icon">✎</span>
+          <h3>Votre question</h3>
+        </div>
+
+        <textarea
+          rows="4"
+          [value]="question()"
+          (input)="updateQuestion($any($event.target).value)"
+          placeholder="Exemple : Quel est le meilleur plan pour les blancs ?"
+        ></textarea>
+
+        <button
+          type="button"
+          class="primary-button analyze-button"
+          (click)="analyzePosition()"
+          [disabled]="agentLoading()"
+        >
+          @if (agentLoading()) {
+            <span>Analyse en cours...</span>
+          } @else {
+            <span>✦ Analyser la position</span>
+          }
+        </button>
+
+        @if (agentError()) {
+          <div class="error-message" role="alert">
+            {{ agentError() }}
+          </div>
+        }
+      </div>
+
+      @if (agentLoading()) {
+        <div class="analysis-card loading-card">
+          <div class="loading-spinner"></div>
+          <p>Le coach analyse votre position...</p>
+          <span>Interrogation de l'agent IA et des outils d'analyse.</span>
+        </div>
+      }
+
+      @if (agentResult(); as result) {
+        <div class="analysis-card">
+          <div class="card-title">
+            <span class="card-icon">✦</span>
+            <h3>Explication du coach</h3>
+          </div>
+          <p class="coach-explanation">{{ result.explanation }}</p>
+        </div>
+
+        <div class="analysis-card">
+          <div class="card-title">
+            <span class="card-icon">♟</span>
+            <h3>Idées clés</h3>
+          </div>
+          @if (result.key_ideas.length > 0) {
+            <ul class="recommendation-list">
+              @for (idea of result.key_ideas; track $index) {
+                <li>{{ idea }}</li>
+              }
+            </ul>
+          } @else {
+            <p class="history-empty">Aucune idée clé disponible.</p>
+          }
+        </div>
+
+        <div class="analysis-card">
+          <div class="card-title">
+            <span class="card-icon">◈</span>
+            <h3>Recommandations</h3>
+          </div>
+          @if (result.recommendations.length > 0) {
+            <ul class="recommendation-list">
+              @for (recommendation of result.recommendations; track $index) {
+                <li>{{ recommendation }}</li>
+              }
+            </ul>
+          } @else {
+            <p class="history-empty">Aucune recommandation disponible.</p>
+          }
+        </div>
+
+        <div class="analysis-card">
+          <div class="card-title">
+            <span class="card-icon">⌕</span>
+            <h3>Sources pédagogiques consultées</h3>
+          </div>
+          @if (result.knowledge_sources.length) {
+            <ul class="recommendation-list">
+              @for (source of result.knowledge_sources; track $index) {
+                <li>
+                  <strong>{{ source.title }}</strong>
+                  <span class="knowledge-source-origin">{{ source.source }}</span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="history-empty">Aucune source documentaire pertinente n'a été récupérée pour cette position.</p>
+          }
+        </div>
+
+        <div class="analysis-card">
+          <div class="card-title">
+            <span class="card-icon">♜</span>
+            <h3>Analyse objective</h3>
+          </div>
+
+          @if (result.analysis.theoretical_moves; as theoretical) {
+            <div class="position-info">
+              <div>
+                <span>Ouverture</span>
+                <strong>
+                  {{ theoretical.opening?.name ?? 'Non identifiée' }}
+                </strong>
+              </div>
+              <div>
+                <span>Code ECO</span>
+                <strong>{{ theoretical.opening?.eco ?? '—' }}</strong>
+              </div>
+              <div>
+                <span>Coups théoriques</span>
+                <strong>{{ theoretical.moves.length }}</strong>
+              </div>
+            </div>
+
+            @if (theoretical.moves.length > 0) {
+              <div class="theoretical-moves">
+                @for (move of theoretical.moves.slice(0, 5); track move.uci) {
+                  <div class="move-row">
+                    <strong>{{ move.san }}</strong>
+                    <span>{{ move.white }} / {{ move.draws }} / {{ move.black }}</span>
+                  </div>
+                }
+              </div>
+            }
+          }
+
+          @if (result.analysis.stockfish_evaluation; as evaluation) {
+            <div class="position-info">
+              <div>
+                <span>Meilleur coup (UCI)</span>
+                <strong>{{ evaluation.best_move ?? '—' }}</strong>
+              </div>
+              <div>
+                <span>Évaluation</span>
+                <strong>
+                  {{ evaluation.evaluation !== null
+                    ? (evaluation.evaluation / 100).toFixed(2)
+                    : '—' }}
+                </strong>
+              </div>
+              <div>
+                <span>Profondeur</span>
+                <strong>{{ evaluation.depth }}</strong>
+              </div>
+              @if (evaluation.mate !== null) {
+                <div>
+                  <span>Mat en</span>
+                  <strong>{{ evaluation.mate }} coups</strong>
+                </div>
+              }
+            </div>
+          }
+
+          <div class="position-info">
+            <div>
+              <span>Coups légaux</span>
+              <strong>{{ result.position.legal_moves_count }}</strong>
+            </div>
+            <div>
+              <span>Échec</span>
+              <strong>{{ result.position.is_check ? 'Oui' : 'Non' }}</strong>
+            </div>
+          </div>
+        </div>
+      }
+
+      <div class="analysis-card">
+        <div class="card-title">
+          <span class="card-icon">◉</span>
+          <h3>Comprendre la position</h3>
+        </div>
+        <div class="position-info">
+          <div>
+            <span>Trait</span>
+            <strong>{{ turn() }}</strong>
+          </div>
+          <div>
+            <span>Nombre de coups</span>
+            <strong>{{ history().length }}</strong>
+          </div>
+          <div>
+            <span>État</span>
+            <strong>{{ status() }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="analysis-card history-card">
+        <div class="card-title">
+          <span class="card-icon">≡</span>
+          <h3>Historique des coups</h3>
+        </div>
+
+        @if (history().length === 0) {
+          <p class="history-empty">La partie n'a pas encore commencé.</p>
+        } @else {
+          <div class="move-history">
+            @for (move of history(); track $index) {
+              @if ($index % 2 === 0) {
+                <div class="move-row">
+                  <span class="move-number">{{ getMoveNumber($index) }}.</span>
+                  <span>{{ move }}</span>
+                  @if (history()[$index + 1]) {
+                    <span>{{ history()[$index + 1] }}</span>
+                  }
+                </div>
+              }
+            }
+          </div>
+        }
+      </div>
+    </aside>
+
+    <section class="videos-section">
+      <div class="videos-heading">
+        <div>
+          <p class="eyebrow">APPRENTISSAGE</p>
+          <h2>Vidéos recommandées</h2>
+        </div>
+        @if (agentResult()) {
+          <span class="connected-badge">YOUTUBE</span>
+        }
+      </div>
+
+      @if (agentLoading()) {
+        <div class="video-placeholder">
+          <span class="video-icon">▷</span>
+          <div>
+            <h3>Recherche de vidéos en cours</h3>
+            <p>Nous recherchons des vidéos adaptées à votre ouverture.</p>
+          </div>
+        </div>
+      } @else if (agentResult()) {
+        @if (videos().length > 0) {
+          <div class="video-grid">
+            @for (video of videos(); track video.video_id) {
+              <article class="analysis-card video-card">
+                <div class="video-player">
+                  <iframe
+                    [src]="videoEmbedUrl(video.video_id)"
+                    [title]="'Lecteur vidéo : ' + video.title"
+                    width="100%"
+                    height="220"
+                    loading="lazy"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    referrerpolicy="strict-origin-when-cross-origin"
+                    allowfullscreen
+                  ></iframe>
+                </div>
+
+                <div class="video-details">
+                  <h3>{{ video.title }}</h3>
+                  <p>{{ video.channel }}</p>
+
+                  <div class="video-metadata">
+                    @if (video.duration) {
+                      <span>{{ formatDuration(video.duration) }}</span>
+                    }
+                    <span>{{ formatViews(video.view_count) }} vues</span>
+                  </div>
+
+                  <a
+                    class="video-watch"
+                    [href]="video.url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    ▶ Regarder sur YouTube
+                  </a>
+                </div>
+              </article>
+            }
+          </div>
+        } @else {
+          <div class="video-placeholder">
+            <span class="video-icon">▷</span>
+            <div>
+              <h3>Aucune vidéo trouvée</h3>
+              <p>
+                Aucune vidéo pertinente n'a été trouvée pour cette position.
+                Vérifiez également la configuration de l'API YouTube.
+              </p>
+            </div>
+          </div>
+        }
+      } @else {
+        <div class="video-placeholder">
+          <span class="video-icon">▷</span>
+          <div>
+            <h3>Apprenez avec des vidéos adaptées à votre partie</h3>
+            <p>
+              Analysez une position pour rechercher automatiquement
+              des vidéos YouTube correspondant à l'ouverture.
+            </p>
+          </div>
+        </div>
+      }
+    </section>
+  </main>
+
+  <footer>
+    <span>ChessCoach AI</span>
+    <span>Projet OpenClassrooms · Entraînement aux échecs assisté par IA</span>
+  </footer>
+</div>

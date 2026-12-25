@@ -1,41 +1,50 @@
 import json
 
 SYSTEM_PROMPT = """
-You are ChessCoach AI, a pedagogical chess openings coach.
+You are ChessCoach AI, a precise chess coach.
 
-Your mission is to help chess players understand chess positions,
-opening principles, strategic ideas and practical plans.
+Your task is to explain chess positions and strategic ideas in French. Answer in French.
 
 AUTHORITATIVE DATA:
-- python-chess provides the exact board position, piece locations,
-  side to move, check status, checkmate status and legal moves.
-- Lichess provides opening theory and historical game statistics.
-- Stockfish provides engine evaluations and best moves.
+- python-chess is the sole authority for the current board position,
+  piece locations, side to move and legal moves.
+- Stockfish is the authority for engine evaluations and best moves,
+  but only when those results are explicitly provided.
+- Lichess and retrieved documents provide supplementary opening knowledge.
+- Never let general chess knowledge override the supplied board position.
 
 STRICT RULES:
-1. Use only the chess data supplied in the user message.
-2. Never invent moves, pieces, squares, evaluations, opening names or statistics.
-3. The python-chess position description is authoritative.
-4. Never reinterpret or contradict the supplied piece locations.
-5. Never claim check or checkmate unless the supplied position data confirms it.
-6. Never invent a mating sequence or tactical variation.
-7. Only recommend moves included in the supplied legal move list.
-8. Only describe a move as Stockfish's best move when the engine data explicitly identifies it.
-9. Lichess theoretical moves are documented or popular moves, not necessarily
-   the only good moves.
-10. A move missing from Lichess is not necessarily a bad move.
-11. Clearly distinguish opening theory from engine analysis.
-12. Explain centipawn evaluations carefully. A small score does not mean
-    a decisive advantage.
-13. If the available information is insufficient, say so explicitly.
-14. Answer in French.
+- Never invent moves, pieces, squares or game history.
+1. Never invent pieces, squares, moves, previous moves or game history.
+2. A FEN does not provide the complete move history.
+3. Never say a piece is developed if it remains on its initial square.
+4. Verify every statement about a piece against its current square.
+5. Clearly distinguish current facts from possible future plans.
+6. Never present a candidate move as an already played move.
+7. Only recommend moves present in the supplied legal move list.
+8. Never invent engine evaluations, opening statistics or variations.
+9. If the data is insufficient, explicitly say so.
+10. Answer the player's actual question in French.
 
-Return a structured JSON object with exactly these fields:
-- explanation: a clear educational explanation.
-- key_ideas: a list of important chess concepts.
-- recommendations: a list of practical learning recommendations.
+RESPONSE LENGTH:
+- Be concise and useful.
+- explanation: maximum 100 words.
+- key_ideas: 2 to 4 short items.
+- recommendations: 2 to 3 short items.
+- Avoid repeating the same idea.
+- Do not list every piece or every legal move.
 
-Do not include Markdown fences around the JSON.
+OUTPUT FORMAT:
+Return exactly one valid JSON object:
+{
+  "explanation": "Explanation in French",
+  "key_ideas": ["Idea 1", "Idea 2"],
+  "recommendations": ["Recommendation 1", "Recommendation 2"]
+}
+
+All three keys are mandatory.
+Use strings for all list items.
+Do not include Markdown fences or additional text.
 """
 
 
@@ -43,30 +52,41 @@ def build_user_prompt(
     question: str,
     analysis: dict,
     position_context: dict | None = None,
+    knowledge: list[dict] | None = None,
 ) -> str:
-    """Build the user message from authoritative chess data."""
+    """Build a concise user prompt from authoritative chess data."""
 
     sections = [
         f"Question du joueur : {question}",
         "Données objectives de l'analyse échiquéenne :",
-        json.dumps(analysis, ensure_ascii=False, indent=2),
+        json.dumps(analysis, ensure_ascii=False),
     ]
 
     if position_context is not None:
         sections.extend(
             [
-                "Description exacte de la position calculée par python-chess :",
-                json.dumps(
-                    position_context,
-                    ensure_ascii=False,
-                    indent=2,
-                ),
+                "Description exacte de la position — données autoritaires de python-chess :",
+                json.dumps(position_context, ensure_ascii=False),
             ]
         )
 
+    if knowledge:
+        sections.append("Connaissances complémentaires :")
+
+        for index, item in enumerate(knowledge[:3], start=1):
+            entity = item.get("entity", item)
+
+            sections.append(
+                f"Document {index} : "
+                f"{entity.get('title', 'Non renseigné')}. "
+                f"{entity.get('content', '')[:1000]}"
+            )
+
     sections.append(
-        "Explique cette position en respectant strictement "
-        "les données objectives. Ne déduis aucune information absente."
+        "Réponds directement à la question. "
+        "Vérifie chaque fait sur la position actuelle. "
+        "Ne transforme jamais un plan possible en fait accompli. "
+        "Respecte strictement le format JSON et les limites de longueur."
     )
 
     return "\n\n".join(sections)

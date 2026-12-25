@@ -80,6 +80,28 @@ def test_agent_returns_educational_response(monkeypatch):
     graph.ainvoke.assert_awaited_once()
 
 
+def test_agent_forwards_move_history_to_graph(monkeypatch):
+    graph = setup_agent(monkeypatch)
+    current_fen = (
+        "r1bqkbnr/ppp1pppp/2n5/3p4/4P3/5N2/"
+        "PPPP1PPP/RNBQKB1R w KQkq - 2 3"
+    )
+    move_history = ["e4", "d5", "Nf3", "Nc6"]
+
+    response = client.post(
+        "/api/v1/agent",
+        json={
+            "fen": current_fen,
+            "question": "Explique cette position",
+            "move_history": move_history,
+        },
+    )
+
+    assert response.status_code == 200
+    graph.ainvoke.assert_awaited_once()
+    assert graph.ainvoke.await_args.args[0]["move_history"] == move_history
+
+
 def test_agent_returns_authoritative_position_context(monkeypatch):
     graph = setup_agent(monkeypatch)
 

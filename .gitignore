@@ -51,3 +51,9 @@ data/models/
 # Temporary files
 .tmp/
 .cache/
+
+# Temporary Angular scaffolding
+.frontend-angular-tmp/
+
+# Backup files
+*.bak

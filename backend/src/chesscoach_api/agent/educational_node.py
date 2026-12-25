@@ -1,15 +1,21 @@
 import json
+import logging
+
+logger = logging.getLogger(__name__)
 
 from chesscoach_api.agent.prompts import (
     SYSTEM_PROMPT,
     build_user_prompt,
 )
 from chesscoach_api.agent.state import ChessCoachState
+from chesscoach_api.rag.retrieval import KnowledgeRetrievalService
 from chesscoach_api.services.llm_provider import LLMProvider
 from chesscoach_api.services.position_context import build_position_context
 
-
-def build_educational_node(provider: LLMProvider):
+def build_educational_node(
+    provider: LLMProvider,
+    retrieval_service: KnowledgeRetrievalService | None = None,
+):
     """Build the educational explanation node."""
 
     async def educational_node(state: ChessCoachState) -> dict:
@@ -51,10 +57,24 @@ def build_educational_node(provider: LLMProvider):
                 ]
             }
 
+        knowledge = []
+
+        if retrieval_service is not None:
+            try:
+                knowledge = await retrieval_service.search(
+                    query=question,
+                    limit=5,
+                )
+            except Exception:
+                logger.exception(
+                    "Knowledge retrieval failed. Continuing without RAG context."
+                )
+
         user_prompt = build_user_prompt(
             question,
             analysis,
             position_context,
+            knowledge,
         )
 
         try:
@@ -69,7 +89,8 @@ def build_educational_node(provider: LLMProvider):
                     f"Educational provider error: {exc}",
                 ]
             }
-
+        
+        
         try:
             result = json.loads(raw_response)
 
@@ -99,6 +120,7 @@ def build_educational_node(provider: LLMProvider):
             }
 
         return {
+            "knowledge": knowledge,
             "response": explanation,
             "key_ideas": key_ideas,
             "recommendations": recommendations,

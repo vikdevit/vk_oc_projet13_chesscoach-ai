@@ -7,9 +7,35 @@ from chesscoach_api.core.config import settings
 from chesscoach_api.services.ollama_provider import OllamaProvider
 
 
+OUTPUT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "explanation": {"type": "string"},
+        "key_ideas": {
+            "type": "array",
+            "items": {"type": "string"},
+        },
+        "recommendations": {
+            "type": "array",
+            "items": {"type": "string"},
+        },
+    },
+    "required": [
+        "explanation",
+        "key_ideas",
+        "recommendations",
+    ],
+    "additionalProperties": False,
+}
+
+
 @pytest.mark.asyncio
 async def test_ollama_provider_generate_and_close():
-    expected_content = '{"explanation": "Le coup développe le fou."}'
+    expected_content = (
+        '{"explanation":"Le coup développe le fou.",'
+        '"key_ideas":["Développement"],'
+        '"recommendations":["Contrôler le centre"]}'
+    )
 
     fake_response = httpx.Response(
         200,
@@ -51,12 +77,22 @@ async def test_ollama_provider_generate_and_close():
         json={
             "model": settings.ollama_model,
             "messages": [
-                {"role": "system", "content": "Tu es ChessCoach AI."},
-                {"role": "user", "content": "Explique le coup e2e4."},
+                {
+                    "role": "system",
+                    "content": "Tu es ChessCoach AI.",
+                },
+                {
+                    "role": "user",
+                    "content": "Explique le coup e2e4.",
+                },
             ],
             "stream": False,
-            "format": "json",
+            "format": OUTPUT_SCHEMA,
             "think": False,
+            "options": {
+                "num_predict": 512,
+                "temperature": 0.2,
+            },
         },
     )
 
@@ -94,7 +130,12 @@ async def test_ollama_provider_raises_on_http_error():
 async def test_ollama_provider_rejects_empty_response():
     fake_response = httpx.Response(
         200,
-        json={"message": {"role": "assistant", "content": ""}},
+        json={
+            "message": {
+                "role": "assistant",
+                "content": "",
+            }
+        },
         request=httpx.Request(
             "POST",
             f"{settings.ollama_base_url}/api/chat",

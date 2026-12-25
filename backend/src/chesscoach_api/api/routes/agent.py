@@ -1,3 +1,7 @@
+"""ChessCoach AI agent API route."""
+
+import logging
+
 import chess
 from fastapi import APIRouter, HTTPException, Request
 
@@ -5,6 +9,8 @@ from chesscoach_api.schemas.agent import AgentRequest, AgentResponse
 from chesscoach_api.schemas.analysis import AnalysisResponse
 from chesscoach_api.schemas.position import PositionContextResponse
 from chesscoach_api.services.position_context import build_position_context
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -48,7 +54,11 @@ async def run_agent(
         )
 
     # Apply the existing rate limiter.
-    client_id = request.client.host if request.client is not None else "unknown"
+    client_id = (
+        request.client.host
+        if request.client is not None
+        else "unknown"
+    )
     rate_limiter = request.app.state.rate_limiter
 
     if not rate_limiter.is_allowed(client_id):
@@ -63,15 +73,21 @@ async def run_agent(
             {
                 "fen": board.fen(),
                 "question": payload.question,
+                "move_history": payload.move_history,
             }
         )
     except Exception as exc:
+        logger.exception("LangGraph execution failed")
         raise HTTPException(
             status_code=503,
             detail="AI agent execution failed",
         ) from exc
 
     if result.get("errors"):
+        logger.error(
+            "LangGraph returned errors: %s",
+            result.get("errors"),
+        )
         raise HTTPException(
             status_code=503,
             detail="AI agent could not complete the request",
@@ -81,16 +97,85 @@ async def run_agent(
     try:
         analysis = AnalysisResponse.model_validate(result["analysis"])
 
-        return AgentResponse(
+        response = AgentResponse(
             fen=board.fen(),
             position=PositionContextResponse.model_validate(position_context),
             analysis=analysis,
             explanation=result["response"],
             key_ideas=result["key_ideas"],
             recommendations=result["recommendations"],
+            videos=result.get("videos", []),
+            knowledge_sources=[
+                {
+                    "title": item.get("title") or "Document pédagogique",
+                    "source": item.get("source") or "Source non renseignée",
+                }
+                for item in result.get("knowledge", [])
+                if isinstance(item, dict)
+            ],
         )
+
+        # Persist successful analyses without making MongoDB a prerequisite
+        # for returning the agent response.
+        history_service = getattr(
+            request.app.state,
+            "mongo_history",
+            None,
+        )
+        if history_service is not None:
+            try:
+                await history_service.save_analysis(
+                    fen=board.fen(),
+                    question=payload.question,
+                    response=response.model_dump(mode="json"),
+                )
+            except Exception:
+                logger.exception(
+                    "Could not persist the completed analysis in MongoDB."
+                )
+
+        return response
     except (KeyError, ValueError, TypeError) as exc:
+        logger.exception("Invalid AI agent response")
         raise HTTPException(
             status_code=503,
             detail="Invalid AI agent response",
+        ) from exc
+
+
+@router.get(
+    "/agent/history",
+    tags=["Agent"],
+)
+async def get_agent_history(
+    request: Request,
+    limit: int = 20,
+) -> list[dict]:
+    """Retrieve recent analyses stored in MongoDB."""
+
+    if not 1 <= limit <= 100:
+        raise HTTPException(
+            status_code=422,
+            detail="Limit must be between 1 and 100",
+        )
+
+    history_service = getattr(
+        request.app.state,
+        "mongo_history",
+        None,
+    )
+
+    if history_service is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Analysis history is currently unavailable",
+        )
+
+    try:
+        return await history_service.get_recent_analyses(limit=limit)
+    except Exception as exc:
+        logger.exception("Could not retrieve analysis history from MongoDB")
+        raise HTTPException(
+            status_code=503,
+            detail="Could not retrieve analysis history",
         ) from exc

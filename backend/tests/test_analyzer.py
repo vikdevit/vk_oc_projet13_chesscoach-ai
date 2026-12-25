@@ -97,11 +97,35 @@ async def test_analyzer_uses_stockfish_when_no_theoretical_moves(
 
     assert isinstance(result, AnalysisResponse)
     assert result.status == "no_theoretical_moves"
-    assert result.theoretical_moves is None
+    assert result.theoretical_moves is not None
+    assert result.theoretical_moves.moves == []
     assert result.stockfish_evaluation is not None
     assert result.stockfish_evaluation.best_move == "e2e4"
 
     lichess_without_moves.get_moves.assert_awaited_once()
+    stockfish.evaluate.assert_called_once()
+
+
+@pytest.mark.anyio
+async def test_analyzer_uses_stockfish_when_lichess_times_out(stockfish):
+    lichess = Mock()
+    lichess.get_moves = AsyncMock(
+        side_effect=RuntimeError("Lichess API request timed out")
+    )
+
+    analyzer = ChessAnalyzerService(
+        lichess=lichess,
+        stockfish=stockfish,
+    )
+
+    result = await analyzer.analyze(chess.STARTING_FEN)
+
+    assert result.status == "no_theoretical_moves"
+    assert result.theoretical_moves is None
+    assert result.stockfish_evaluation is not None
+    assert result.stockfish_evaluation.best_move == "e2e4"
+
+    lichess.get_moves.assert_awaited_once()
     stockfish.evaluate.assert_called_once()
 
 

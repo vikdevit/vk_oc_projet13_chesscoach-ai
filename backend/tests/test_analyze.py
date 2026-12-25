@@ -88,7 +88,7 @@ def test_analyze_uses_stockfish_when_no_theoretical_moves(monkeypatch):
     stockfish.evaluate.assert_called_once()
 
 
-def test_analyze_returns_503_when_lichess_fails(monkeypatch):
+def test_analyze_uses_stockfish_when_lichess_fails(monkeypatch):
     lichess = Mock()
     lichess.get_moves = AsyncMock(
         side_effect=RuntimeError("Lichess service unavailable")
@@ -98,9 +98,11 @@ def test_analyze_returns_503_when_lichess_fails(monkeypatch):
     fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
     response = client.get(f"/api/v1/analyze/{quote(fen, safe='')}")
 
-    assert response.status_code == 503
-    assert response.json()["detail"] == "Chess analysis service unavailable"
-    stockfish.evaluate.assert_not_called()
+    assert response.status_code == 200
+    assert response.json()["status"] == "no_theoretical_moves"
+    assert response.json()["theoretical_moves"] is None
+    assert response.json()["stockfish_evaluation"]["best_move"] == "e2e4"
+    stockfish.evaluate.assert_called_once()
 
 
 def test_analyze_rejects_invalid_fen():

@@ -15,17 +15,48 @@ class OllamaProvider(LLMProvider):
         self.model = settings.ollama_model
 
     async def generate(self, system_prompt: str, user_prompt: str) -> str:
+        output_schema = {
+            "type": "object",
+            "properties": {
+                "explanation": {"type": "string"},
+                "key_ideas": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                },
+                "recommendations": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                },
+            },
+            "required": [
+                "explanation",
+                "key_ideas",
+                "recommendations",
+            ],
+            "additionalProperties": False,
+        }
+
         response = await self.client.post(
             "/api/chat",
             json={
                 "model": self.model,
                 "messages": [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt},
+                    {
+                        "role": "system",
+                        "content": system_prompt,
+                    },
+                    {
+                        "role": "user",
+                        "content": user_prompt,
+                    },
                 ],
                 "stream": False,
-                "format": "json",
+                "format": output_schema,
                 "think": False,
+                "options": {
+                    "num_predict": 512,
+                    "temperature": 0.2,
+                },
             },
         )
 
