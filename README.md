@@ -1,145 +1,150 @@
+# ♟️ ChessCoach AI
 
-# ♟️ ChessCoach AI – Intelligent Chess Opening Assistant
+**ChessCoach AI** est une application web d'entraînement aux échecs intégrant l'intelligence artificielle. Elle accompagne les joueurs dans leur progression grâce à l'analyse de positions, aux explications pédagogiques, à la recherche documentaire (RAG) et à des recommandations de vidéos.
 
-**ChessCoach AI** is an AI-powered chess opening learning assistant designed to help players understand opening theory, explore variations, evaluate positions, and access educational resources.
+Le projet associe un moteur d'analyse échiquéenne, un agent IA conversationnel et une interface Angular dans une architecture conteneurisée.
 
-This project is developed as part of the **OpenClassrooms AI Engineer training program**, in response to a Proof of Concept (POC) assignment.
+---
 
-## 🎯 Project Objectives
+## 📋 Sommaire
 
-The objective is to build an intelligent assistant combining chess-specific tools and AI technologies to provide reliable, contextual, and educational explanations.
+- Présentation
+- Fonctionnalités
+- Architecture technique
+- Prérequis
+- Installation
+- Configuration
+- Démarrage
+- Utilisation
+- API
+- Architecture RAG
+- Persistance des données
+- Tests
+- Structure du projet
+- Sécurité
+- Améliorations possibles
 
-The application aims to:
+---
 
-- Identify chess openings from a board position.
-- Retrieve opening theory and statistical information.
-- Evaluate positions using Stockfish.
-- Retrieve relevant chess knowledge using Retrieval-Augmented Generation (RAG).
-- Find educational video resources.
-- Explain chess concepts through a conversational AI agent.
+## 🎯 Présentation
 
-## 🏗️ Architecture
+ChessCoach AI a pour objectif de transformer une analyse échiquéenne en véritable expérience d'apprentissage.
 
-| Component | Technology |
-|:---|:---|
-| Frontend | Angular, ngx-chessboard |
-| Backend API | Python 3.12, FastAPI |
-| AI orchestration | LangGraph |
-| Chess engine | Stockfish, python-chess |
-| Opening database | Lichess Opening Explorer |
-| Vector database | Milvus |
-| Document database | MongoDB |
-| Video resources | YouTube Data API |
-| Containerization | Docker Compose |
-| Development environment | uv |
+L'application permet au joueur de :
 
-## 📁 Project Structure
+- visualiser une position sur un échiquier interactif ;
+- analyser une position et obtenir des recommandations ;
+- comprendre les idées stratégiques et tactiques ;
+- bénéficier d'explications générées par un agent IA ;
+- consulter des ressources pédagogiques issues d'une base documentaire ;
+- retrouver son historique d'analyses ;
+- découvrir des vidéos YouTube adaptées aux ouvertures étudiées.
 
-```text
-.
-├── backend/          # FastAPI application and AI services
-├── frontend/         # Angular application
-├── mcp-server/       # Planned MCP server for video resources
-├── data/             # Data documentation
-├── docs/             # Architecture and feasibility studies
-├── infrastructure/   # Database configuration
-├── scripts/          # Utility scripts
-├── docker-compose.yml
-├── .env.example
-└── README.md
-```
+L'approche privilégie la compréhension des positions plutôt que la simple indication du meilleur coup.
 
-## 🚀 Getting Started
+## ✨ Fonctionnalités
 
-### Prerequisites
+### Analyse échiquéenne
 
-Make sure you have the following tools installed:
+- Échiquier interactif.
+- Gestion des coups légaux.
+- Navigation dans une partie.
+- Annulation et redémarrage d'une séquence.
+- Analyse des positions.
+- Recommandations de coups et idées stratégiques.
 
-- Python 3.12
-- [uv](https://docs.astral.sh/uv/)
-- [Docker](https://www.docker.com/)
-- Docker Compose
+### Agent pédagogique IA
 
-### Backend Setup
+L'agent IA fournit des explications contextualisées à partir de la position analysée.
 
-Clone the repository and navigate to the backend directory:
+Il peut notamment proposer :
 
-```bash
-cd backend
-```
+- une explication de la situation ;
+- les idées principales de la position ;
+- des recommandations ;
+- des pistes de progression ;
+- des ressources pédagogiques complémentaires.
 
-Install the project dependencies:
+### Recherche documentaire (RAG)
 
-```bash
-uv sync
-```
+Une architecture RAG (*Retrieval-Augmented Generation*) permet d'enrichir les réponses de l'agent avec des documents spécialisés sur les ouvertures.
 
-Start the FastAPI application:
+Le système comprend :
 
-```bash
-uv run uvicorn chesscoach_api.main:app \
-  --app-dir src \
-  --host 0.0.0.0 \
-  --port 8000
-```
+- le découpage des documents en fragments ;
+- la génération d'embeddings ;
+- l'indexation vectorielle ;
+- la recherche de passages pertinents ;
+- l'intégration du contexte documentaire dans le processus pédagogique.
 
-The API documentation is available at:
+### Historique des analyses
 
-- Swagger UI: http://localhost:8000/docs
-- ReDoc: http://localhost:8000/redoc
+Les analyses sont enregistrées dans MongoDB.
 
-### Health Check
+L'historique permet de retrouver les positions précédemment étudiées et les résultats associés.
 
-To verify that the backend is running correctly:
+### Vidéos pédagogiques
 
-```bash
-curl http://localhost:8000/api/v1/healthcheck
-```
+L'application intègre un service de recherche de vidéos YouTube afin de proposer des ressources complémentaires sur les ouvertures et les thèmes étudiés.
 
-## ⚙️ Configuration
+Une clé YouTube Data API v3 peut être configurée pour activer cette fonctionnalité.
 
-Copy the example environment file:
+---
 
-```bash
-cp .env.example .env
-```
+## 🏗️ Architecture technique
 
-Adjust the configuration variables according to your local environment.
+Le projet repose sur une architecture composée de plusieurs services.
 
-**Security:** Never commit credentials, API keys, or personal secrets to the Git repository.
+| Composant         | Technologie               | Rôle                                    |
+| ----------------- | ------------------------- | --------------------------------------- |
+| Frontend          | Angular, TypeScript, SCSS | Interface utilisateur                   |
+| Backend           | Python, FastAPI           | API REST                                |
+| Agent IA          | LangGraph                 | Orchestration des analyses pédagogiques |
+| LLM               | Ollama, Qwen3             | Génération des explications             |
+| Embeddings        | Qwen3 Embedding           | Vectorisation documentaire              |
+| Base vectorielle  | Milvus                    | Recherche sémantique                    |
+| Base documentaire | MongoDB                   | Historique des analyses                 |
+| Stockage objet    | MinIO                     | Stockage utilisé par Milvus             |
+| Coordination      | etcd                      | Métadonnées et coordination Milvus      |
+| Vidéos            | YouTube Data API v3       | Recherche de ressources vidéo           |
+| Conteneurisation  | Docker Compose            | Déploiement des services                |
 
-## 📊 Development Status
+### Schéma général
 
-**Current milestone: Initial Backend Foundation**
-
-- [x] Git repository initialized
-- [x] Python environment configured with uv
-- [x] FastAPI application initialized
-- [x] Basic API endpoints implemented
-- [x] Local API startup verified
-- [x] Docker deployment (FastAPI container successfully built and tested)
-- [ ] Chess analysis integration
-- [ ] LangGraph agent
-- [ ] RAG pipeline with Milvus
-- [ ] MongoDB persistence
-- [ ] Angular frontend
-- [ ] YouTube integration
-- [ ] MCP video search prototype
-
-## 🗺️ Roadmap
-
-The project will progressively evolve through the following stages:
-
-1. **Backend Foundation:** Establish the API and development environment.
-2. **Chess Intelligence:** Integrate Stockfish and Lichess Opening Explorer.
-3. **AI Agent:** Implement conversational orchestration with LangGraph.
-4. **Knowledge Retrieval:** Build the RAG pipeline using Milvus.
-5. **Data Persistence:** Integrate MongoDB.
-6. **Frontend Development:** Build the Angular user interface.
-7. **Educational Resources:** Integrate YouTube search and MCP capabilities.
-8. **Deployment:** Containerize and deploy the complete application.
-
-## 📜 License
-
-To be determined.
-
+```yaml
+                    UTILISATEUR
+                         |
+                         v
+                FRONTEND ANGULAR
+                   Port 8080
+                         |
+                         v
+                  API FASTAPI
+                   Port 8000
+                         |
+          +--------------+--------------+
+          |              |              |
+          v              v              v
+      ANALYSE         AGENT IA       HISTORIQUE
+    ÉCHIQUÉENNE       LANGGRAPH       MONGODB
+          |              |
+          |              v
+          |            OLLAMA
+          |              |
+          |              v
+          |         QWEN3 / LLM
+          |              |
+          |              v
+          |          EMBEDDINGS
+          |              |
+          |              v
+          |            MILVUS
+          |              |
+          |              v
+          |         DOCUMENTS RAG
+          |
+          v
+      RECOMMANDATIONS
+          |
+          v
+      VIDÉOS YOUTUBE
