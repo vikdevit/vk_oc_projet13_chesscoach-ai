@@ -36,51 +36,19 @@
         </div>
 
         <div class="board-area">
-          <div class="chessboard">
-            @for (row of board(); track $index; let r = $index) {
-              @for (square of row; track $index; let c = $index) {
-                <button
-                  type="button"
-                  class="square"
-                  [class.light]="isLightSquare(r, c)"
-                  [class.dark]="!isLightSquare(r, c)"
-                  [class.selected]="isSelected(r, c)"
-                  [class.last-move]="isLastMoveSquare(r, c)"
-                  [class.legal-target]="isLegalTarget(r, c)"
-                  [attr.aria-label]="'Case ' + squareAt(r, c)"
-                  (click)="onSquareClick(squareAt(r, c))"
-                >
-                  @if (pieceAt(r, c)) {
-                    <span
-                      class="piece"
-                      [class.white-piece]="pieceAt(r, c).charCodeAt(0) < 9818"
-                    >
-                      {{ pieceAt(r, c) }}
-                    </span>
-                  }
-
-                  @if (isLegalTarget(r, c) && !pieceAt(r, c)) {
-                    <span class="move-indicator"></span>
-                  }
-
-                  @if (isLegalTarget(r, c) && pieceAt(r, c)) {
-                    <span class="capture-indicator"></span>
-                  }
-
-                  @if (c === 0) {
-                    <span class="coordinate rank-coordinate">
-                      {{ squareAt(r, c)[1] }}
-                    </span>
-                  }
-
-                  @if (r === 7) {
-                    <span class="coordinate file-coordinate">
-                      {{ squareAt(r, c)[0] }}
-                    </span>
-                  }
-                </button>
-              }
-            }
+          <div class="ngx-board-container">
+            <ngx-chess-board
+              [size]="480"
+              [freeMode]="false"
+              [showCoords]="true"
+              [showLastMove]="true"
+              [showLegalMoves]="true"
+              [showActivePiece]="true"
+              [showPossibleCaptures]="true"
+              darkTileColor="#78977f"
+              lightTileColor="#e9dfc9"
+              (moveChange)="onBoardMove($event)"
+            ></ngx-chess-board>
           </div>
         </div>
       </div>

@@ -88,7 +88,7 @@ async def lifespan(app: FastAPI):
 
         except Exception:
             logger.exception(
-                "RAG initialization failed. Continuing without RAG."
+                "RAG initialization failed. Backend startup cannot continue without RAG."
             )
 
             try:
@@ -102,6 +102,8 @@ async def lifespan(app: FastAPI):
                         vector_store.close()
                 except Exception:
                     logger.exception("Failed to close the Milvus client.")
+
+            raise
 
         # Initialize YouTube only when an API key is configured.
         youtube_service = None

@@ -187,7 +187,20 @@ def build_chesscoach_graph(
         },
     )
 
-    graph.add_edge("educational_explanation", "search_videos")
+    def route_after_education(state: ChessCoachState) -> str:
+        """Skip optional video search when a previous step failed."""
+        if state.get("errors"):
+            return "end"
+        return "search_videos"
+
+    graph.add_conditional_edges(
+        "educational_explanation",
+        route_after_education,
+        {
+            "search_videos": "search_videos",
+            "end": END,
+        },
+    )
     graph.add_edge("search_videos", END)
 
     return graph.compile()

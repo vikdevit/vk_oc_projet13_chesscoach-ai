@@ -208,3 +208,40 @@ def test_agent_returns_503_when_graph_fails(monkeypatch):
     assert response.status_code == 503
     assert response.json()["detail"] == "AI agent execution failed"
     graph.ainvoke.assert_awaited_once()
+
+
+
+def test_agent_rejects_invalid_san_history(monkeypatch):
+    graph = setup_agent(monkeypatch)
+
+    response = client.post(
+        "/api/v1/agent",
+        json={
+            "fen": START_FEN,
+            "question": "Analyse cette partie",
+            "move_history": ["e4", "coup_inexistant"],
+        },
+    )
+
+    assert response.status_code == 422
+    assert "Invalid SAN move history" in response.json()["detail"]
+    graph.ainvoke.assert_not_awaited()
+
+
+def test_agent_rejects_history_that_does_not_match_fen(monkeypatch):
+    graph = setup_agent(monkeypatch)
+
+    response = client.post(
+        "/api/v1/agent",
+        json={
+            "fen": START_FEN,
+            "question": "Analyse cette partie",
+            "move_history": ["e4", "e5"],
+        },
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == (
+        "Move history does not match the supplied FEN"
+    )
+    graph.ainvoke.assert_not_awaited()

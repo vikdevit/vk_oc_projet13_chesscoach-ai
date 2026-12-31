@@ -660,3 +660,16 @@ footer {
     flex-direction: column;
   }
 }
+
+.ngx-board-container {
+  width: 100%;
+  max-width: 560px;
+  min-width: 0;
+  margin: 0 auto;
+  aspect-ratio: 1;
+}
+
+.ngx-board-container ngx-chess-board {
+  display: block;
+  width: 100%;
+}

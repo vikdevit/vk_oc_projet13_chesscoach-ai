@@ -15,6 +15,32 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
+def validate_move_history(
+    move_history: list[str],
+    expected_board: chess.Board,
+) -> None:
+    """Ensure SAN history leads to the supplied chess position."""
+    if not move_history:
+        return
+
+    replayed_board = chess.Board()
+
+    try:
+        for san_move in move_history:
+            replayed_board.push_san(san_move)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Invalid SAN move history: {san_move}",
+        ) from exc
+
+    if replayed_board.fen() != expected_board.fen():
+        raise HTTPException(
+            status_code=422,
+            detail="Move history does not match the supplied FEN",
+        )
+
+
 @router.post(
     "/agent",
     tags=["Agent"],
@@ -40,6 +66,8 @@ async def run_agent(
             status_code=422,
             detail="Invalid chess position",
         )
+
+    validate_move_history(payload.move_history, board)
 
     # Build authoritative position facts independently of the LLM.
     position_context = build_position_context(board.fen())
@@ -107,8 +135,8 @@ async def run_agent(
             videos=result.get("videos", []),
             knowledge_sources=[
                 {
-                    "title": item.get("title") or "Document pédagogique",
-                    "source": item.get("source") or "Source non renseignée",
+                    "title": (item.get("entity") or item).get("title") or "Document pédagogique",
+                    "source": (item.get("entity") or item).get("source") or "Source non renseignée",
                 }
                 for item in result.get("knowledge", [])
                 if isinstance(item, dict)

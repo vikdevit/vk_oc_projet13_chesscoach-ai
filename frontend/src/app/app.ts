@@ -1,4 +1,5 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, computed, inject, signal, ViewChild } from '@angular/core';
+import { NgxChessBoardComponent, type MoveChange } from 'ngx-chess-board';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Chess, type Square, type Move } from 'chess.js';
@@ -7,11 +8,34 @@ import { AgentService, type AgentResponse } from './agent.service';
 @Component({
   selector: 'app-root',
   standalone: true,
+  imports: [NgxChessBoardComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
-export class App {
+export class App implements AfterViewInit {
+  @ViewChild(NgxChessBoardComponent) chessBoard?: NgxChessBoardComponent;
   private game = new Chess();
+
+  ngAfterViewInit(): void {
+    this.chessBoard?.setFEN(this.game.fen());
+  }
+
+  onBoardMove(change: MoveChange): void {
+    try {
+      const nextGame = new Chess();
+      nextGame.loadPgn(change.pgn.pgn);
+      this.game = nextGame;
+      const moves = this.game.history({ verbose: true });
+      this.lastMove.set(moves.length ? moves[moves.length - 1] : null);
+      this.selectedSquare.set(null);
+      this.positionVersion.update(value => value + 1);
+      this.invalidateAnalysis();
+      this.agentError.set('');
+    } catch (error) {
+      console.error('Synchronisation du plateau impossible :', error);
+      this.chessBoard?.setFEN(this.game.fen());
+    }
+  }
   private readonly agentService = inject(AgentService);
   
   private readonly sanitizer = inject(DomSanitizer);
@@ -189,6 +213,7 @@ export class App {
     this.lastMove.set(null);
     this.selectedSquare.set(null);
     this.positionVersion.update(value => value + 1);
+    this.chessBoard?.setFEN(this.game.fen());
     this.invalidateAnalysis();
     this.agentResult.set(null);
     this.videoResults.set([]);
@@ -197,6 +222,7 @@ export class App {
 
   flipBoard(): void {
     this.flipped.update(value => !value);
+    this.chessBoard?.reverse();
   }
 
   analyzePosition(): void {

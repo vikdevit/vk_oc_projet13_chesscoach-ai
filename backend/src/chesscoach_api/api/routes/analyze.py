@@ -45,7 +45,12 @@ async def analyze_position(
     )
 
     try:
-        return await analyzer.analyze(board.fen())
+        result = await analyzer.analyze(board.fen())
+
+        if result.status == "no_theoretical_moves":
+            result.theoretical_moves = None
+
+        return result
     except RuntimeError as exc:
         raise HTTPException(
             status_code=503,

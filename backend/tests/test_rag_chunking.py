@@ -55,7 +55,7 @@ def test_split_text_preserves_overlap():
         assert current.content.startswith(previous.content[-10:])
 
 
-def test_split_text_normalizes_whitespace():
+def test_split_text_preserves_paragraphs_and_normalizes_whitespace():
     chunks = split_text(
         text="  Les   ouvertures\n\nsont importantes.  ",
         title="Test",
@@ -63,7 +63,7 @@ def test_split_text_normalizes_whitespace():
     )
 
     assert len(chunks) == 1
-    assert chunks[0].content == "Les ouvertures sont importantes."
+    assert chunks[0].content == "Les ouvertures\n\nsont importantes."
 
 
 def test_split_text_returns_empty_list_for_empty_text():
@@ -136,3 +136,18 @@ def test_split_text_handles_long_words_without_infinite_loop():
     assert len(chunks) > 1
     assert all(len(chunk.content) <= 20 for chunk in chunks)
     assert "".join(chunk.content for chunk in chunks).startswith(text[:20])
+
+
+
+def test_split_text_preserves_markdown_headings():
+    text = "## Variante Najdorf\\n\\nLe coup ...a6 contrôle la case b5."
+
+    chunks = split_text(
+        text=text,
+        title="Défense sicilienne",
+        source="sicilian_defense.md",
+    )
+
+    assert len(chunks) == 1
+    assert chunks[0].content.startswith("## Variante Najdorf")
+    assert "contrôle la case b5" in chunks[0].content

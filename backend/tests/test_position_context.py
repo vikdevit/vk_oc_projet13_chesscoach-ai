@@ -53,3 +53,21 @@ def test_position_context_rejects_illegal_position():
 
     with pytest.raises(ValueError):
         build_position_context(illegal_fen)
+
+def test_najdorf_position_has_authoritative_piece_locations():
+    fen = (
+        "rnbqkb1r/1p2pppp/p2p1n2/8/3NP3/2N5/"
+        "PPP2PPP/R1BQKB1R w KQkq - 0 6"
+    )
+    context = build_position_context(fen)
+
+    black_pieces = {
+        (piece["piece"], piece["square"])
+        for piece in context["pieces"]
+        if piece["color"] == "noirs"
+    }
+
+    assert ("fou", "f8") in black_pieces
+    assert ("pion", "g7") in black_pieces
+    assert ("fou", "g7") not in black_pieces
+

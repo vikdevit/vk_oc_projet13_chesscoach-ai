@@ -54,7 +54,7 @@ class OllamaProvider(LLMProvider):
                 "format": output_schema,
                 "think": False,
                 "options": {
-                    "num_predict": 512,
+                    "num_predict": 1024,
                     "temperature": 0.2,
                 },
             },
