@@ -29,6 +29,9 @@ from chesscoach_api.services.stockfish import StockfishService
 from chesscoach_api.services.youtube import YouTubeService
 
 logger = logging.getLogger(__name__)
+logging.getLogger("chesscoach_api").setLevel(
+    getattr(logging, settings.log_level.upper(), logging.INFO)
+)
 
 
 @asynccontextmanager

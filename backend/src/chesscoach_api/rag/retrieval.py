@@ -1,9 +1,13 @@
+
 """Semantic retrieval service for ChessCoach AI."""
 
+import logging
 from typing import Any
 
 from chesscoach_api.rag.embeddings import OllamaEmbeddingService
 from chesscoach_api.rag.vector_store import MilvusVectorStore
+
+logger = logging.getLogger(__name__)
 
 
 class KnowledgeRetrievalService:
@@ -32,12 +36,26 @@ class KnowledgeRetrievalService:
         if not 1 <= limit <= 20:
             raise ValueError("Search limit must be between 1 and 20")
 
+        logger.info(
+            "RAG PROOF: embedding query and querying Milvus (limit=%d): %s",
+            limit,
+            query.strip()[:300],
+        )
+
         query_embedding = await self.embedding_service.embed(query.strip())
 
-        return self.vector_store.search(
+        results = self.vector_store.search(
             query_embedding=query_embedding,
             limit=limit,
         )
+
+        logger.info(
+            "RAG PROOF: Milvus search completed; documents retrieved=%d; titles=%s",
+            len(results),
+            [item.get("title", "untitled") for item in results],
+        )
+
+        return results
 
     async def aclose(self) -> None:
         """Close both the embedding service and the vector store."""
@@ -45,3 +63,4 @@ class KnowledgeRetrievalService:
             await self.embedding_service.aclose()
         finally:
             self.vector_store.close()
+

@@ -46,7 +46,7 @@ services:
     ports:
       - "127.0.0.1:27017:27017"
     volumes:
-      - /mnt/data/vk_oc_projet13_chesscoach-ai/mongodb:/data/db
+      - ${MONGODB_DATA_PATH}:/data/db
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ ping: 1 }).ok"]
       interval: 10s
@@ -64,7 +64,7 @@ services:
       ETCD_QUOTA_BACKEND_BYTES: ${ETCD_QUOTA_BACKEND_BYTES}
       ETCD_SNAPSHOT_COUNT: ${ETCD_SNAPSHOT_COUNT}
     volumes:
-      - /mnt/data/vk_oc_projet13_chesscoach-ai/etcd:/etcd
+      - ${ETCD_DATA_PATH}:/etcd
     command:
       - etcd
       - -advertise-client-urls=http://etcd:2379
@@ -88,7 +88,7 @@ services:
       - "127.0.0.1:9000:9000"
       - "127.0.0.1:9001:9001"
     volumes:
-      - /mnt/data/vk_oc_projet13_chesscoach-ai/minio:/minio_data
+      - ${MINIO_DATA_PATH}:/minio_data
     command: minio server /minio_data --console-address ":9001"
     healthcheck:
       test: ["CMD", "mc", "ready", "local"]
@@ -110,7 +110,7 @@ services:
       MINIO_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
       MQ_TYPE: ${MQ_TYPE}
     volumes:
-      - /mnt/data/vk_oc_projet13_chesscoach-ai/milvus:/var/lib/milvus
+      - ${MILVUS_DATA_PATH}:/var/lib/milvus
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9091/healthz"]
       interval: 30s
